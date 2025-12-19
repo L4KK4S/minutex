@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transport Live - Filtres et Temps Réel</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>🚉 Station Finder</h1>
+        <div class="search-bar">
+            <input type="text" id="stationInput" placeholder="Ex: Charenton..." autocomplete="off">
+            <button onclick="performSearch()">Chercher</button>
+        </div>
+        <div id="results" class="results-grid"></div>
+    </div>
+
+    <div id="departureModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">---</h2>
+            <p><small>Cliquez sur une ligne pour filtrer les résultats</small></p>
+            <div id="transportOptions" class="transport-badges"></div>
+            <div id="departureList"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html> 
