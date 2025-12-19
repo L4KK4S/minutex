@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>MinuteX - Connexion</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="auth-container">
+        <h1 onclick="window.location.href='index.html'">🚉 MinuteX</h1>
+        <div class="tab-container">
+            <button id="tab-login" class="active" onclick="switchTab('login')">Connexion</button>
+            <button id="tab-register" onclick="switchTab('register')">Créer un compte</button>
+        </div>
+
+        <form id="auth-form" onsubmit="handleSubmit(event)">
+            <input type="text" id="username" placeholder="Pseudo" required>
+            <input type="password" id="password" placeholder="Mot de passe" required>
+            <button type="submit" id="submit-btn">Se connecter</button>
+        </form>
+        <p id="msg"></p>
+    </div>
+
+    <script>
+        let mode = 'login';
+        function switchTab(m) {
+            mode = m;
+            document.getElementById('submit-btn').innerText = m === 'login' ? 'Se connecter' : 'Créer mon compte';
+            document.querySelectorAll('.tab-container button').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + m).classList.add('active');
+        }
+
+        async function handleSubmit(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const endpoint = mode === 'login' ? '/api/login' : '/api/register';
+
+            const res = await fetch(`http://${window.location.hostname}:3002${endpoint}`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            
+            if (res.ok) {
+                if (mode === 'login') {
+                    localStorage.setItem('minutex_user', JSON.stringify(data.user));
+                    window.location.href = 'index.html';
+                } else {
+                    alert("Compte créé ! Connectez-vous.");
+                    switchTab('login');
+                }
+            } else { alert(data.error); }
+        }
+    </script>
+</body>
+</html>
