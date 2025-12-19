@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MinuteX - Transport Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>🚉 MinuteX</h1>
+            <div id="login-form" class="auth-box">
+                <input type="text" id="username" placeholder="Pseudo">
+                <input type="password" id="password" placeholder="Mot de passe">
+                <button onclick="handleLogin()">Connexion</button>
+            </div>
+            <div id="user-info" class="auth-box hidden">
+                <span>Utilisateur : <b id="current-user"></b></span>
+                <button onclick="handleLogout()" class="btn-danger">Quitter</button>
+            </div>
+        </header>
+
+        <div id="esp-config-panel" class="config-panel hidden">
+            <div class="panel-header">
+                <h3>Ma Configuration ESP32 (3 max)</h3>
+                <button class="btn-save" onclick="saveConfigToESP()">Enregistrer sur mon écran</button>
+            </div>
+            <div id="selection-list" class="selection-list">
+                <p>Aucune station sélectionnée.</p>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="stationInput" placeholder="Rechercher une station (ex: Châtelet)..." autocomplete="off">
+            <button onclick="performSearch()">Chercher</button>
+        </div>
+
+        <div id="results" class="results-grid"></div>
+    </div>
+
+    <div id="departureModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">---</h2>
+            <div id="transportOptions" class="transport-badges"></div>
+            <div id="departureList"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
