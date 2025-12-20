@@ -45,7 +45,6 @@ async function viewTimes(stationId, stationName) {
         const data = await res.json();
         list.innerHTML = '';
 
-        // On utilise un Set pour grouper par couple (Ligne + Direction)
         const entriesSeen = new Set();
         
         data.departures.forEach(d => {
