@@ -2,29 +2,35 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>MinuteX - Mon Profil</title>
+    <title>MinuteX - Profil</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="app-container">
         <header>
-            <h1 style="cursor:pointer" onclick="window.location.href='index.html'">🚉 MinuteX</h1>
-            <div>
+            <h1 onclick="window.location.href='index.html'">🚉 MinuteX</h1>
+            <div id="nav-btns">
                 <button onclick="window.location.href='index.html'">Accueil</button>
                 <button onclick="handleLogout()" class="btn-danger">Déconnexion</button>
             </div>
         </header>
 
-        <section class="config-panel">
-            <h2>Modifier mes informations</h2>
-            <div class="profile-edit">
-                <label>Nouveau pseudo :</label>
-                <input type="text" id="new-user">
-                <label>Nouveau mot de passe :</label>
-                <input type="password" id="new-pass" placeholder="Laisser vide pour ne pas changer">
-                <button onclick="updateProfile()" class="btn-save">Mettre à jour</button>
+        <div class="auth-page-wrapper">
+            <div class="profile-edit-container">
+                <h2 style="text-align: center; margin-bottom: 20px;">Modifier mes informations</h2>
+                <form id="profile-form" onsubmit="event.preventDefault(); updateProfile();">
+                    <div class="form-group">
+                        <label>Nouveau pseudo</label>
+                        <input type="text" id="new-user" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nouveau mot de passe</label>
+                        <input type="password" id="new-pass" placeholder="Laisser vide pour ne pas changer">
+                    </div>
+                    <button type="submit" class="btn-save" style="width: 100%;">Mettre à jour</button>
+                </form>
             </div>
-        </section>
+        </div>
     </div>
 
     <script>
@@ -45,16 +51,18 @@
             const res = await fetch(`http://${window.location.hostname}:3002/api/update-profile`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ 
-                    oldUsername: user.username, 
-                    newUsername, 
-                    newPassword: newPassword || null 
+                body: JSON.stringify({
+                    oldUsername: user.username,
+                    newUsername,
+                    newPassword: newPassword || null
                 })
             });
             if (res.ok) {
                 user.username = newUsername;
                 localStorage.setItem('minutex_user', JSON.stringify(user));
                 alert("Profil mis à jour !");
+            } else {
+                alert("Erreur lors de la mise à jour");
             }
         }
     </script>

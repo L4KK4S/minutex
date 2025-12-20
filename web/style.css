@@ -9,6 +9,45 @@ body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); ma
 .app-container { max-width: 900px; margin: 0 auto; }
 .hidden { display: none !important; }
 
+/* Centrage Vertical et Horizontal pour Login et Profile */
+.auth-page-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh; /* Centrage sur la hauteur */
+    width: 100%;
+}
+
+.auth-container, .profile-edit-container {
+    background: white;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 400px;
+}
+
+/* Alignement vertical des champs de formulaire */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 15px;
+    text-align: left;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+}
+
+.form-group input {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    font-size: 1rem;
+}
+
 /* Header */
 header { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
 button { padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; background: var(--primary); color: white; transition: 0.2s; }
@@ -45,6 +84,11 @@ button { padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer; 
 .line-meta { display: flex; flex-direction: column; text-align: left; }
 .line-meta strong { font-size: 0.95rem; color: #0f172a; }
 .line-meta span { font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Tabs pour le login */
+.tab-container { display: flex; margin-bottom: 20px; }
+.tab-container button { flex: 1; background: none; color: #64748b; border-bottom: 2px solid #eee; border-radius: 0; }
+.tab-container button.active { color: var(--primary); border-bottom-2px solid var(--primary); }
 
 /* Favorite Cards */
 .fav-card { text-align: left; display: flex; flex-direction: column; gap: 12px; }

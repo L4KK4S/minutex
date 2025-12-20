@@ -56,6 +56,23 @@ app.post('/api/update-config', async (req, res) => {
     } finally { if (conn) conn.release(); }
 });
 
+// --- MISE À JOUR PROFIL ---
+app.post('/api/update-profile', async (req, res) => {
+    let conn;
+    try {
+        const { oldUsername, newUsername, newPassword } = req.body;
+        conn = await pool.getConnection();
+        if (newPassword) {
+            const hash = await bcrypt.hash(newPassword, 10);
+            await conn.query("UPDATE mx_users SET u_username = ?, u_password_hash = ? WHERE u_username = ?", [newUsername, hash, oldUsername]);
+        } else {
+            await conn.query("UPDATE mx_users SET u_username = ? WHERE u_username = ?", [newUsername, oldUsername]);
+        }
+        res.json({ message: "Profil mis à jour" });
+    } catch (err) { res.status(500).json({ error: "Erreur serveur" }); }
+    finally { if (conn) conn.release(); }
+});
+
 // --- PROXY RECHERCHE ---
 app.get('/api/search-proxy', async (req, res) => {
     try {
@@ -73,7 +90,7 @@ app.get('/api/departures-proxy/:id', async (req, res) => {
     } catch (err) { res.status(500).json({ error: "Erreur" }); }
 });
 
-// --- API FAVORIS & ESP32 (Support des directions) ---
+// --- API FAVORIS & ESP32 ---
 app.get('/api/esp-display/:username', async (req, res) => {
     let conn;
     try {
@@ -84,8 +101,7 @@ app.get('/api/esp-display/:username', async (req, res) => {
 
         for (const conf of configs) {
             if (!conf) { results.push({ line: "--", station: "Libre", times: [], color: "#ccc", direction: "Libre", type: "Libre" }); continue; }
-            
-            // Format: STATION_ID|LINE_REF|DIRECTION_NAME
+
             const [stationId, lineRef, directionName] = conf.split('|');
             const apiRes = await axios.get(`https://ecrans-api.gwadz.fr/departures/${stationId}`);
             const data = apiRes.data;
@@ -96,8 +112,7 @@ app.get('/api/esp-display/:username', async (req, res) => {
                 if (found) lineInfo = found;
             });
 
-            // Filtrage par ligne ET par direction
-            const departures = data.departures.filter(d => 
+            const departures = data.departures.filter(d =>
                 d.lineRef.includes(lineRef) && d.directionName === directionName
             );
 
@@ -108,7 +123,7 @@ app.get('/api/esp-display/:username', async (req, res) => {
 
             results.push({
                 line: lineInfo ? lineInfo.name : "??",
-                station: data.stopPoint.name.substring(0, 15),
+                station: data.stopPoint.name, // Nom entier ici
                 times: nextPassages,
                 color: lineInfo ? lineInfo.backgroundColor : "#0066cc",
                 textColor: lineInfo ? lineInfo.textColor : "#ffffff",
