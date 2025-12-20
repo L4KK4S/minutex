@@ -1,92 +1,127 @@
 const API_BASE = `http://${window.location.hostname}:3002/api`;
-const CORS_PROXY = "https://corsproxy.io/?";
-
-// Récupération de l'utilisateur depuis la "session" locale
 let user = JSON.parse(localStorage.getItem('minutex_user'));
-let selectedStations = [];
+let selectedSlots = [];
 
-// Initialisation de la page
 window.onload = () => {
     if (user) {
-        document.getElementById('btn-login').classList.add('hidden');
-        document.getElementById('user-menu').classList.remove('hidden');
-        document.getElementById('esp-config-panel').classList.remove('hidden');
+        document.getElementById('btn-login')?.classList.add('hidden');
+        document.getElementById('user-menu')?.classList.remove('hidden');
+        document.getElementById('esp-config-panel')?.classList.remove('hidden');
         
-        // Charger les stations depuis l'objet utilisateur stocké
-        if (user.s1) selectedStations.push({id: user.s1, name: "Station 1 (chargée)"});
-        if (user.s2) selectedStations.push({id: user.s2, name: "Station 2 (chargée)"});
-        if (user.s3) selectedStations.push({id: user.s3, name: "Station 3 (chargée)"});
+        [user.s1, user.s2, user.s3].forEach(s => {
+            if (s) {
+                const parts = s.split('|');
+                selectedSlots.push({ idFull: s, label: `Ligne ${parts[1]} → ${parts[2]}` });
+            }
+        });
         updateSelectionUI();
     }
 };
 
-function handleLogout() {
-    localStorage.removeItem('minutex_user'); // On vide la session
-    window.location.href = 'index.html'; // On recharge
-}
-
 async function performSearch() {
     const q = document.getElementById('stationInput').value;
+    const container = document.getElementById('results');
     if (!q) return;
-    const url = `${CORS_PROXY}${encodeURIComponent(`https://api-wagon.arno.cl/gantry/?apiKey=lope&action=searchStops&q=${q}`)}`;
-    
+    container.innerHTML = '<p>Recherche...</p>';
     try {
-        const res = await fetch(url);
+        const res = await fetch(`${API_BASE}/search-proxy?q=${encodeURIComponent(q)}`);
         const json = await res.json();
-        const container = document.getElementById('results');
         container.innerHTML = '';
         json.data.stops.forEach(s => {
-            container.innerHTML += `
-                <div class="station-card">
-                    <h3>${s.name}</h3>
-                    <p><small>${s.id}</small></p>
-                    <button onclick="addStationToESP('${s.id}', '${s.name.replace(/'/g, "\\'")}')">⭐ Ajouter à l'ESP32</button>
-                </div>`;
+            container.innerHTML += `<div class="station-card"><h3>${s.name}</h3><button onclick="viewTimes('${s.id}', '${s.name.replace(/'/g, "\\'")}')">Choisir une ligne</button></div>`;
         });
-    } catch (e) { console.error("Erreur recherche"); }
+    } catch (e) { container.innerHTML = "Erreur recherche."; }
 }
 
-function addStationToESP(id, name) {
-    if (!user) return alert("Veuillez vous connecter pour configurer votre ESP32");
-    if (selectedStations.some(s => s.id === id)) return;
-    if (selectedStations.length >= 3) return alert("Maximum 3 stations autorisées");
+async function viewTimes(stationId, stationName) {
+    const modal = document.getElementById('departureModal');
+    const list = document.getElementById('departureList');
+    document.getElementById('modalTitle').innerText = stationName;
+    modal.style.display = 'block';
+    list.innerHTML = 'Chargement des directions...';
+
+    try {
+        const res = await fetch(`${API_BASE}/departures-proxy/${stationId}`);
+        const data = await res.json();
+        list.innerHTML = '';
+
+        // On utilise un Set pour grouper par couple (Ligne + Direction)
+        const entriesSeen = new Set();
+        
+        data.departures.forEach(d => {
+            const lineRef = d.lineRef.split('::')[1].replace(':', '');
+            const direction = d.directionName;
+            const uniqueKey = `${lineRef}|${direction}`;
+            
+            if (entriesSeen.has(uniqueKey)) return;
+            entriesSeen.add(uniqueKey);
+
+            // Trouver les infos visuelles de la ligne
+            let lineInfo = null;
+            data.stopPoint.children.forEach(c => {
+                const found = c.lines.find(l => l.ref === lineRef);
+                if (found) lineInfo = found;
+            });
+
+            if (!lineInfo) return;
+
+            const item = document.createElement('div');
+            item.className = 'departure-item line-selector';
+            item.innerHTML = `
+                <div class="line-info-row">
+                    <span class="line-badge" style="background-color: ${lineInfo.backgroundColor}; color: ${lineInfo.textColor}">
+                        ${lineInfo.name}
+                    </span>
+                    <div class="line-meta">
+                        <strong>Vers ${direction}</strong>
+                        <span>${lineInfo.mode.name.toUpperCase()}</span>
+                    </div>
+                </div>
+                <button class="mini-add" onclick="trackLine('${stationId}', '${lineRef}', '${lineInfo.name}', '${direction}')">⭐ Suivre</button>
+            `;
+            list.appendChild(item);
+        });
+    } catch (e) { list.innerHTML = "Erreur chargement."; }
+}
+
+function trackLine(sId, lRef, lName, direction) {
+    if (!user) return alert("Connectez-vous !");
+    if (selectedSlots.length >= 3) return alert("Max 3 lignes.");
     
-    selectedStations.push({id, name});
+    const idFull = `${sId}|${lRef}|${direction}`;
+    if (selectedSlots.some(s => s.idFull === idFull)) return alert("Déjà suivi.");
+
+    selectedSlots.push({ idFull, label: `${lName} → ${direction}` });
     updateSelectionUI();
+    closeModal();
 }
 
 function updateSelectionUI() {
     const list = document.getElementById('selection-list');
-    list.innerHTML = selectedStations.map((s, i) => `
-        <div class="sel-card">
-            ${s.name} <b onclick="removeStation(${i})">×</b>
-        </div>`).join('');
+    if (!list) return;
+    list.innerHTML = selectedSlots.map((s, i) => `
+        <div class="sel-card">${s.label} <b onclick="removeSlot(${i})">×</b></div>
+    `).join('');
 }
 
-function removeStation(i) {
-    selectedStations.splice(i, 1);
+function removeSlot(i) {
+    selectedSlots.splice(i, 1);
     updateSelectionUI();
 }
 
 async function saveConfigToESP() {
-    try {
-        const res = await fetch(`${API_BASE}/update-config`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                username: user.username,
-                s1: selectedStations[0]?.id || null,
-                s2: selectedStations[1]?.id || null,
-                s3: selectedStations[2]?.id || null
-            })
-        });
-        if (res.ok) {
-            // Mettre à jour l'objet local pour que le prochain rafraîchissement soit correct
-            user.s1 = selectedStations[0]?.id || null;
-            user.s2 = selectedStations[1]?.id || null;
-            user.s3 = selectedStations[2]?.id || null;
-            localStorage.setItem('minutex_user', JSON.stringify(user));
-            alert("✅ Configuration sauvegardée ! Votre ESP32 va se mettre à jour.");
-        }
-    } catch (e) { alert("Erreur lors de la sauvegarde."); }
+    const res = await fetch(`${API_BASE}/update-config`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            username: user.username,
+            s1: selectedSlots[0]?.idFull || null,
+            s2: selectedSlots[1]?.idFull || null,
+            s3: selectedSlots[2]?.idFull || null
+        })
+    });
+    if (res.ok) alert("✅ Configuration sauvegardée !");
 }
+
+function handleLogout() { localStorage.removeItem('minutex_user'); window.location.href = 'index.html'; }
+function closeModal() { document.getElementById('departureModal').style.display = 'none'; }
