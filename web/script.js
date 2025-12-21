@@ -7,7 +7,7 @@ window.onload = () => {
         document.getElementById('btn-login')?.classList.add('hidden');
         document.getElementById('user-menu')?.classList.remove('hidden');
         document.getElementById('esp-config-panel')?.classList.remove('hidden');
-        
+
         [user.s1, user.s2, user.s3].forEach(s => {
             if (s) {
                 const parts = s.split('|');
@@ -23,14 +23,64 @@ async function performSearch() {
     const container = document.getElementById('results');
     if (!q) return;
     container.innerHTML = '<p>Recherche...</p>';
+    
     try {
         const res = await fetch(`${API_BASE}/search-proxy?q=${encodeURIComponent(q)}`);
         const json = await res.json();
         container.innerHTML = '';
-        json.data.stops.forEach(s => {
-            container.innerHTML += `<div class="station-card"><h3>${s.name}</h3><button onclick="viewTimes('${s.id}', '${s.name.replace(/'/g, "\\'")}')">Choisir une ligne</button></div>`;
-        });
-    } catch (e) { container.innerHTML = "Erreur recherche."; }
+        
+        // Récupérer les détails de chaque station avec ses lignes
+        for (const station of json.data.stops) {
+            try {
+                const detailRes = await fetch(`${API_BASE}/departures-proxy/${station.id}`);
+                const detailData = await detailRes.json();
+                
+                // Extraire toutes les lignes uniques
+                const linesSet = new Map();
+                detailData.stopPoint.children.forEach(child => {
+                    child.lines.forEach(line => {
+                        if (!linesSet.has(line.ref)) {
+                            linesSet.set(line.ref, line);
+                        }
+                    });
+                });
+                
+                const lines = Array.from(linesSet.values());
+                
+                // Créer la carte de station
+                const card = document.createElement('div');
+                card.className = 'station-card-vertical';
+                
+                const lineBadges = lines.map(line => {
+                    const prefix = getLinePrefix(line.mode.name);
+                    return `<span class="line-badge-mini" style="background-color: ${line.backgroundColor}; color: ${line.textColor}">${prefix}${line.name}</span>`;
+                }).join('');
+                
+                card.innerHTML = `
+                    <div class="station-info">
+                        <h3>${station.name}</h3>
+                        <div class="line-badges-container">${lineBadges}</div>
+                    </div>
+                    <button onclick="viewTimes('${station.id}', '${station.name.replace(/'/g, "\\'")}')">Choisir une ligne</button>
+                `;
+                
+                container.appendChild(card);
+            } catch (e) {
+                console.error(`Erreur pour station ${station.id}:`, e);
+            }
+        }
+    } catch (e) { 
+        container.innerHTML = "Erreur recherche."; 
+    }
+}
+
+function getLinePrefix(modeName) {
+    const mode = modeName.toLowerCase();
+    if (mode.includes('métro') || mode.includes('metro')) return 'M';
+    if (mode.includes('rer')) return 'RER ';
+    if (mode.includes('tram')) return 'T';
+    if (mode.includes('bus')) return 'Bus ';
+    return '';
 }
 
 async function viewTimes(stationId, stationName) {
@@ -46,16 +96,15 @@ async function viewTimes(stationId, stationName) {
         list.innerHTML = '';
 
         const entriesSeen = new Set();
-        
+
         data.departures.forEach(d => {
             const lineRef = d.lineRef.split('::')[1].replace(':', '');
             const direction = d.directionName;
             const uniqueKey = `${lineRef}|${direction}`;
-            
+
             if (entriesSeen.has(uniqueKey)) return;
             entriesSeen.add(uniqueKey);
 
-            // Trouver les infos visuelles de la ligne
             let lineInfo = null;
             data.stopPoint.children.forEach(c => {
                 const found = c.lines.find(l => l.ref === lineRef);
@@ -86,7 +135,7 @@ async function viewTimes(stationId, stationName) {
 function trackLine(sId, lRef, lName, direction) {
     if (!user) return alert("Connectez-vous !");
     if (selectedSlots.length >= 3) return alert("Max 3 lignes.");
-    
+
     const idFull = `${sId}|${lRef}|${direction}`;
     if (selectedSlots.some(s => s.idFull === idFull)) return alert("Déjà suivi.");
 
